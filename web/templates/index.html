@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PR Review Mini-Agent</title>
+  <style>
+    :root {
+      --bg: #f4f0e8;
+      --card: #fff9ef;
+      --ink: #1b1a17;
+      --muted: #5f5a4f;
+      --accent: #0e7490;
+      --accent-2: #f97316;
+      --border: #d9cfba;
+      --ok: #166534;
+      --warn: #b45309;
+      --bad: #b91c1c;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(249, 115, 22, 0.18), transparent 38%),
+        radial-gradient(circle at 90% 10%, rgba(14, 116, 144, 0.2), transparent 35%),
+        var(--bg);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .shell {
+      width: min(1050px, 100%);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .hero {
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(14, 116, 144, 0.08), rgba(249, 115, 22, 0.08));
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-family: "Space Grotesk", "IBM Plex Sans", sans-serif;
+      letter-spacing: 0.01em;
+      font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+    }
+
+    .hero p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 0;
+    }
+
+    .panel {
+      padding: 22px;
+    }
+
+    .panel + .panel {
+      border-left: 1px solid var(--border);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.96rem;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      border: none;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: linear-gradient(120deg, var(--accent), #0ea5e9);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 120ms ease;
+      box-shadow: 0 8px 20px rgba(14, 116, 144, 0.28);
+      width: 100%;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .status {
+      margin: 14px 0 0;
+      font-weight: 600;
+      font-size: 0.9rem;
+      min-height: 1.2rem;
+    }
+
+    .decision {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+      border: 1px solid transparent;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .decision.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .decision.approve { color: var(--ok); border-color: rgba(22, 101, 52, 0.3); background: rgba(22, 101, 52, 0.08); }
+    .decision.comment { color: var(--warn); border-color: rgba(180, 83, 9, 0.3); background: rgba(180, 83, 9, 0.08); }
+    .decision.request_changes { color: var(--bad); border-color: rgba(185, 28, 28, 0.3); background: rgba(185, 28, 28, 0.08); }
+
+    .summary {
+      margin: 4px 0 14px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      min-height: 1.2rem;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      max-height: 430px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .hint {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .panel + .panel { border-left: 0; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <h1>PR Review Mini-Agent</h1>
+      <p>Submit a PR id and inspect decision, findings, guardrails, and trace.</p>
+    </section>
+
+    <section class="layout">
+      <article class="panel">
+        <div class="preset-row">
+          <button type="button" id="preset101">Load PR-101</button>
+          <button type="button" id="preset202">Load PR-202</button>
+        </div>
+
+        <label for="pr_id">PR Id</label>
+        <input id="pr_id" placeholder="PR-101 or owner/repo#123" value="PR-101" />
+
+        <label for="requester">Requester</label>
+        <input id="requester" placeholder="alice" value="alice" />
+
+        <button type="button" id="run">Run Review</button>
+        <p class="status" id="status"></p>
+        <p class="hint">For real GitHub PRs, set GITHUB_TOKEN in your environment or .env file.</p>
+      </article>
+
+      <article class="panel">
+        <div id="decision" class="decision"></div>
+        <p id="summary" class="summary"></p>
+        <pre id="output">No response yet.</pre>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const prId = document.getElementById("pr_id");
+    const requester = document.getElementById("requester");
+    const runBtn = document.getElementById("run");
+    const statusEl = document.getElementById("status");
+    const outputEl = document.getElementById("output");
+    const decisionEl = document.getElementById("decision");
+    const summaryEl = document.getElementById("summary");
+
+    document.getElementById("preset101").addEventListener("click", () => {
+      prId.value = "PR-101";
+      requester.value = "alice";
+    });
+
+    document.getElementById("preset202").addEventListener("click", () => {
+      prId.value = "PR-202";
+      requester.value = "bob";
+    });
+
+    function renderDecision(value) {
+      if (!value) {
+        decisionEl.textContent = "";
+        decisionEl.className = "decision";
+        return;
+      }
+      decisionEl.textContent = value.replaceAll("_", " ");
+      decisionEl.className = `decision ${value} show`;
+    }
+
+    runBtn.addEventListener("click", async () => {
+      statusEl.textContent = "Running review...";
+      outputEl.textContent = "Waiting for response...";
+      renderDecision("");
+      summaryEl.textContent = "";
+
+      const payload = {
+        pr_id: prId.value.trim(),
+        requester: requester.value.trim() || "web-user",
+      };
+
+      try {
+        const res = await fetch("/api/review", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.textContent = "Request failed";
+          outputEl.textContent = JSON.stringify(data, null, 2);
+          return;
+        }
+
+        statusEl.textContent = "Review completed";
+        renderDecision(data.decision);
+        summaryEl.textContent = data.summary || "";
+        outputEl.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        statusEl.textContent = "Network error";
+        outputEl.textContent = String(err);
+      }
+    });
+  </script>
+</body>
+</html>

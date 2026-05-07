@@ -1,0 +1,79 @@
+{
+  "pr_id": "PR-101",
+  "decision": "request_changes",
+  "summary": "PR PR-101 by alice - 'Add user login endpoint': 2 file(s), 2H/0M/1L findings.",
+  "findings": [
+    {
+      "file": "src/auth/login.py",
+      "line_hint": 2,
+      "rule_id": "SEC001",
+      "severity": "high",
+      "category": "security",
+      "message": "Possible SQL injection: string-concatenated SQL query."
+    },
+    {
+      "file": "src/auth/login.py",
+      "line_hint": 4,
+      "rule_id": "SEC002",
+      "severity": "high",
+      "category": "security",
+      "message": "Sensitive data ('password') logged via print()."
+    },
+    {
+      "file": "src/auth/login.py",
+      "line_hint": 1,
+      "rule_id": "STY001",
+      "severity": "low",
+      "category": "style",
+      "message": "Function defined - ensure it has a docstring and type hints."
+    }
+  ],
+  "explanation": "Decision=request_changes. Found 2 high, 0 medium, 1 low severity issue(s); high-severity issues block approval. Tools used: fetch_pr_metadata, analyze_diff.",
+  "tools_called": [
+    "fetch_pr_metadata",
+    "analyze_diff"
+  ],
+  "trace": [
+    {
+      "step": 1,
+      "name": "input_guardrail",
+      "rationale": "Validate pr_id format and requester field before tool use.",
+      "tool": null,
+      "args": null,
+      "result_preview": null
+    },
+    {
+      "step": 2,
+      "name": "fetch_pr_metadata",
+      "rationale": "Need PR title, author, and diff to review the change.",
+      "tool": "fetch_pr_metadata",
+      "args": {
+        "pr_id": "PR-101"
+      },
+      "result_preview": "{'files': ['src/auth/login.py', 'src/auth/__init__.py']}"
+    },
+    {
+      "step": 3,
+      "name": "analyze_diff",
+      "rationale": "Run static-analysis heuristics over the diff for security/style issues.",
+      "tool": "analyze_diff",
+      "args": {
+        "files_changed": "<2 files>"
+      },
+      "result_preview": "{'high': 2, 'medium': 0, 'low': 1, 'files': 2}"
+    },
+    {
+      "step": 4,
+      "name": "decide",
+      "rationale": "Map finding severities to a review decision.",
+      "tool": null,
+      "args": null,
+      "result_preview": "{'decision': 'request_changes'}"
+    }
+  ],
+  "guardrails": {
+    "input_validated": true,
+    "output_validated": true,
+    "redactions": []
+  }
+}

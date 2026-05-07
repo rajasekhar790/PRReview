@@ -1,0 +1,12 @@
+mcp>=1.2.0
+pydantic>=2.6
+python-dotenv>=1.0
+fastapi>=0.115.0
+uvicorn>=0.30.0
+jinja2>=3.1.0
+# AWS Bedrock AgentCore Runtime SDK. The runtime app still works without
+# it (it falls back to a plain CLI), but installing it enables the
+# @app.entrypoint wiring used in production deployments.
+bedrock-agentcore>=1.8.0
+# Provides the `agentcore configure / launch / invoke` CLI used in the README.
+bedrock-agentcore-starter-toolkit>=0.1.0
